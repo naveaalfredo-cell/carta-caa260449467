@@ -1,0 +1,21 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>Una carta para ti ♡</title>
+<style>body{background:#540e1e;color:#fff1da;display:grid;place-content:center;text-align:center;height:100svh;margin:0;font:italic 24px Georgia}p{padding:0 24px}progress{margin:auto;accent-color:#e4bd87}</style>
+<div>♡</div><p>Preparando tu sorpresa…</p><progress max="100"></progress>
+<script>
+(async()=>{
+ const msg=document.querySelector('p'),bar=document.querySelector('progress')
+ const k=location.hash.slice(1)
+ if(!/^[\w-]{43}$/.test(k)){bar.remove();msg.textContent='Abre el enlace completo que recibiste.';return}
+ try{
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt'])
+ const res=await fetch('carta.bin')
+ if(!res.ok)throw Error()
+ const size=Number(res.headers.get('content-length')),reader=res.body.getReader(),chunks=[]
+ let n=0
+ while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);n+=value.length;if(size)bar.value=100*n/size}
+ const bytes=new Uint8Array(await new Blob(chunks).arrayBuffer())
+ const page=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12))
+ document.open();document.write(new TextDecoder().decode(page));document.close()
+ }catch{msg.textContent='No se pudo abrir la carta. Comprueba la conexión y vuelve a abrir el enlace completo.';bar.remove()}
+})()
+</script></html>
